@@ -1,125 +1,84 @@
-import { useReducer, ViewTransition, startTransition } from 'react';
-import { catNames } from 'cat-names';
+import { startTransition, Suspense, useState, ViewTransition } from 'react';
+import { nanoid } from 'nanoid';
 
-type CatNameAction = { type: 'prev' } | { type: 'next' } | { type: 'reset' };
+import CatName from '#components/CatName/CatName';
+import { getCatName } from '#utils/catNames.functions';
 
-// const initialIndex = Math.trunc(catNames.length / 2);
-const initialIndex = 0;
-
-function catNameReducer(currentIndex: number, action: CatNameAction): number {
-  switch (action.type) {
-    case 'prev': {
-      return currentIndex === 0 ? catNames.length - 1 : currentIndex - 1;
-    }
-    case 'next': {
-      return currentIndex === catNames.length - 1 ? 0 : currentIndex + 1;
-    }
-    case 'reset': {
-      return initialIndex;
-    }
-    default: {
-      return currentIndex;
-    }
-  }
-}
+type Cat = {
+  id: string;
+  namePromise: ReturnType<typeof getCatName>;
+};
 
 const css = String.raw;
 
 export default function AViewTransitionToKill() {
-  const [currentIndex, dispatch] = useReducer(catNameReducer, initialIndex);
+  const [cats, setCats] = useState<Cat[]>([]);
+
+  const handleAddClick = (): void => {
+    const newCat: Cat = { id: nanoid(), namePromise: getCatName() };
+
+    startTransition(() => {
+      setCats((previousCats) => [...previousCats, newCat]);
+    });
+  };
+
+  // const handleRemoveClick = (): void => {};
 
   return (
     <section>
-      <h2>View transition</h2>
-      <output>{catNames[currentIndex]}</output>
-      <div
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-        role="group"
-        aria-label="Controls for changing the active entry of the list"
-      >
-        <button
-          type="button"
-          onClick={() => {
-            startTransition(() => {
-              dispatch({ type: 'prev' });
-            });
-          }}
-        >
-          Prev
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            startTransition(() => {
-              dispatch({ type: 'next' });
-            });
-          }}
-        >
-          Next
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            startTransition(() => {
-              dispatch({ type: 'reset' });
-            });
-          }}
-        >
-          Reset
-        </button>
-      </div>
-      <ol>
-        {catNames.map((catName, index) => (
-          <ViewTransition key={catName}>
-            <li aria-current={index === currentIndex ? 'true' : undefined}>{catName}</li>
-          </ViewTransition>
-        ))}
-      </ol>
       <style>
         {css`
-          ::view-transition-old(*),
-          ::view-transition-new(*) {
-            animation-duration: 500ms;
-          }
-
-          ::view-transition-new(*) {
-            animation-name: fade-in;
-          }
-
-          ::view-transition-old(*) {
-            animation-name: fade-in;
-            animation-direction: reverse;
-          }
-
-          @keyframes fade-in {
-            from {
-              opacity: 0;
-            }
-            to {
-              opacity: 1;
-            }
-          }
-
           @scope {
             :scope {
             }
 
+            ol {
+              display: grid;
+              padding: 0;
+              grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+              gap: 2rem;
+            }
+
             li {
-              padding: 0.25lh 1rem;
-              inline-size: fit-content;
+              aspect-ratio: 1;
+              padding: 1rem;
+              border: 1px solid currentColor;
+              overflow: clip;
+              white-space: nowrap;
+              text-align: center;
+              align-content: center;
+              text-overflow: ellipsis;
 
-              &::marker {
-                color: var(--color-text);
-              }
-
-              &:where([aria-current='true']) {
-                background: red;
-                color: contrast-color(red);
+              &.is-pending {
+                transform: scale(1.25);
               }
             }
           }
         `}
       </style>
+      <h2>View transition</h2>
+      <button
+        type="button"
+        onClick={handleAddClick}
+      >
+        Add a random cat name
+      </button>
+
+      <ol aria-live="polite">
+        {cats.map((cat) => (
+          <ViewTransition
+            key={cat.id}
+            default="none"
+          >
+            {/* todo: enter, exit, update */}
+            <Suspense fallback={<li className="is-pending">Loading</li>}>
+              <li>
+                <CatName namePromise={cat.namePromise} />
+              </li>
+            </Suspense>
+          </ViewTransition>
+        ))}
+      </ol>
     </section>
   );
 }

@@ -24,6 +24,7 @@
     "@tanstack/react-start": "^1.168.49",
     "cat-names": "^4.0.0",
     "modern-normalize": "^3.0.1",
+    "nanoid": "^6.0.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
