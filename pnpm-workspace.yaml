@@ -3,9 +3,14 @@ allowBuilds:
   lightningcss: true # vite css
 
 minimumReleaseAge: 10080 # 7 days
+minimumReleaseAgeExcludePrune: true # drop entries from minimumReleaseAgeExclude upon install if they are old enough
 blockExoticSubdeps: true # no git branch as package url
 
 minimumReleaseAgeExclude:
+  - 'typescript@7.1.2'
+  - '@typescript/typescript-*@7.1.2'
+  - 'oxlint-tsgolint@7.1.2000'
+  - '@oxlint-tsgolint/*@7.1.2000'
   - 'react@19.3.0'
   - 'react-dom@19.3.0'
   - 'scheduler@0.28.0'
