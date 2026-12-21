@@ -3,6 +3,9 @@ import { nanoid } from 'nanoid';
 
 import { getCatName } from '#utils/catNames.functions';
 
+import CatSlide from './components/CatSlide/CatSlide';
+import VisibilityObserver from './components/VisibilityObserver/VisibilityObserver';
+
 type Cat = {
   id: string;
   name: Awaited<ReturnType<typeof getCatName>>;
@@ -20,13 +23,20 @@ export default function AViewTransitionToKill() {
     }
 
     startTransition(async () => {
-      const newCat: Cat = { id: nanoid(), name: await getCatName() };
+      const newCat = { id: nanoid(), name: await getCatName() } satisfies Cat;
 
       // https://react.dev/reference/react/useTransition#react-doesnt-treat-my-state-update-after-await-as-a-transition
       startTransition(() => {
         setCats((previousCats) => [...previousCats, newCat]);
       });
     });
+  };
+
+  // oxlint-disable-next-line unicorn/consistent-function-scoping
+  const handleVisibilityChange = ({ isIntersecting, target }: IntersectionObserverEntry): void => {
+    if (target instanceof HTMLElement && target.dataset.label) {
+      console.log(`${target.dataset.label} is ${isIntersecting ? 'VISIBLE' : 'HIDDEN'}`);
+    }
   };
 
   // const handleRemoveClick = (): void => {};
@@ -130,16 +140,18 @@ export default function AViewTransitionToKill() {
         aria-live="polite"
         aria-busy={isPending}
       >
-        {currentCat ? (
-          <ViewTransition
-            key={currentCat.id}
-            default="none"
-            enter="slide-forward"
-            exit="slide-forward"
-          >
-            <li>{currentCat.name}</li>
-          </ViewTransition>
-        ) : null}
+        <VisibilityObserver onVisibilityChange={handleVisibilityChange}>
+          {currentCat ? (
+            <ViewTransition
+              key={currentCat.id}
+              default="none"
+              enter="slide-forward"
+              exit="slide-forward"
+            >
+              <CatSlide name={currentCat.name} />
+            </ViewTransition>
+          ) : null}
+        </VisibilityObserver>
       </ol>
     </section>
   );
